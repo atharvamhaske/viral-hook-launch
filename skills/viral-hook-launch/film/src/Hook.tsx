@@ -134,8 +134,8 @@ const Terminal = ({ f, len }: P) => {
   const rest = brand.command.length * 0.65; // already typed when the scene cuts in
   const size = Math.min(62, 1500 / (0.6 * Math.max(...brand.command.split('\n').map((l) => l.length))));
   return (
-    <Fill bg={`radial-gradient(75% 80% at 50% 50%, ${color.deep}, ${color.darkest} 75%)`}>
-      <div style={{ position: 'absolute', left: 120, top: 250, transform: 'rotate(-7deg)', transformOrigin: '0 0', whiteSpace: 'pre', fontFamily: mono, fontStyle: 'italic', fontWeight: 600, fontSize: size, lineHeight: 1.5, color: color.bright, textShadow: `0 0 18px ${color.accent}` }}>
+    <Fill bg={color.night}>
+      <div style={{ position: 'absolute', left: 120, top: 250, transform: 'rotate(-7deg)', transformOrigin: '0 0', whiteSpace: 'pre', fontFamily: mono, fontStyle: 'italic', fontWeight: 600, fontSize: size, lineHeight: 1.5, color: color.bright }}>
         {brand.command.slice(0, Math.ceil(rest + (brand.command.length - rest) * (f / (len - 1))))}<span style={{ background: color.soft }}> </span>
       </div>
       <AbsoluteFill style={{ background: 'repeating-linear-gradient(#0000 0 4px, #0000003d 4px 7px)' }} />
@@ -200,7 +200,7 @@ const Closeup = ({ f, len }: P) => (
   <Fill bg={color.accent}>
     <AbsoluteFill style={{ perspective: 1600 }}><Img src={file(brand.closeup)} style={{ position: 'absolute', left: -260, top: -240, width: 2440, maxWidth: 'none', transform: `rotateX(24deg) rotateZ(-9deg) scale(${1.12 + (0.05 * f) / len})`, filter: `grayscale(1) ${brand.dark ? 'invert(1) ' : ''}contrast(1.15)` }} /></AbsoluteFill>
     <AbsoluteFill style={{ background: color.accent, mixBlendMode: 'multiply' }} />
-    <AbsoluteFill style={{ background: `radial-gradient(420px 340px at 50% 50%, ${color.accent} 30%, #0000), radial-gradient(95% 100% at 48% 42%, #0000 45%, ${color.darkest}d9)` }} />
+    <At><div style={{ width: 300, height: 300, borderRadius: 68, background: color.accent }} /></At>
   </Fill>
 );
 const lights = ['#ff5f57', '#febc2e', '#28c840'];
@@ -242,7 +242,6 @@ const Tagline = ({ f, g }: P) => (
         return <rect key={i} x={x} y={y} width="16" height="16" rx="3" opacity={0.022 + 0.05 * Math.max(0, Math.sin(x / 260 + y / 190 - g / 14))} />;
       })}
     </svg>
-    <At><div style={{ width: 400, height: 400, borderRadius: 200, background: `radial-gradient(${color.bright}59, #0000 68%)` }} /></At>
     <div style={{ ...type(fit(brand.name, 122, 1860 - CX - HALF - 42)), ...middle, left: CX + HALF + 42, top: CY }}>{brand.name}</div>
     <Split size={66} room={1880 - LEFT} ink="#fff" style={{ position: 'absolute', left: LEFT, top: 706, lineHeight: 1.5, opacity: progress(f, -6, 14) }} />
   </Fill>
