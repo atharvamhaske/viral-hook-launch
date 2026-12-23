@@ -50,7 +50,7 @@ function read() {
   // Logo: the first picture in the home link at the top, else the first picture in the header.
   const top = [...document.querySelectorAll('a[href]')].filter((a) => new URL(a.href).origin === location.origin && new URL(a.href).pathname.split('/').filter(Boolean).length <= 1 && box(a).top < 140 && seen(a));
   // Seasonal strips (snow, lights) can sit on the logo, so a mark-shaped picture wins over a wide one.
-  const picture = (e) => { const all = [...e.querySelectorAll('svg, img')].filter(seen); return all.find((p) => box(p).width / box(p).height <= 1.7) ?? all[0]; };
+  const picture = (e) => { const all = [...e.querySelectorAll('svg, img, canvas')].filter(seen); return all.find((p) => box(p).width / box(p).height <= 1.7) ?? all[0]; };
   const holder = top.find(picture) ?? [...document.querySelectorAll('header, nav')].find((e) => seen(e) && picture(e));
   const mark = holder && picture(holder);
   let logo = null;
@@ -58,7 +58,7 @@ function read() {
     const r = box(mark);
     logo = { word: clean(holder.innerText), x: r.x + r.width / 2, y: r.y + r.height / 2, width: r.width, height: r.height };
     if (mark.tagName === 'IMG') logo.src = mark.currentSrc || mark.src;
-    else {
+    else if (mark.tagName !== 'CANVAS') { // an animated logo cannot be read, the site icon stands in
       const copy = mark.cloneNode(true);
       const [from, to] = [[mark, ...mark.querySelectorAll('*')], [copy, ...copy.querySelectorAll('*')]];
       from.forEach((e, i) => { const s = getComputedStyle(e); for (const k of ['fill', 'stroke', 'stroke-width', 'opacity', 'color']) to[i].style.setProperty(k, s.getPropertyValue(k)); });
@@ -90,7 +90,7 @@ function read() {
     if (g) vote(g, area * 3);
     vote(s.color, area * 0.15);
   }
-  for (const e of document.querySelectorAll('h1, h1 *, h2 *')) if (seen(e)) vote(getComputedStyle(e).color, 4000);
+  for (const e of document.querySelectorAll('h1, h1 *, h2 *')) if (seen(e)) { const s = getComputedStyle(e), r = box(e); vote(s.color, 4000); vote(s.backgroundColor, r.width * r.height * 3); }
   const root = getComputedStyle(document.documentElement);
   for (const k of ['--primary', '--accent', '--brand', '--color-primary', '--color-accent', '--color-brand']) { const v = root.getPropertyValue(k).trim(); if (v && CSS.supports('color', v)) vote(v, 12_000); }
   const accents = [...votes.values()].sort((a, b) => b.n - a.n).slice(0, 5).map((v) => '#' + v.rgb.map((c) => c.toString(16).padStart(2, '0')).join(''));
@@ -136,9 +136,10 @@ async function drawLogo() {
   };
   const wide = found.logo && found.logo.width / found.logo.height > 1.7; // a word, not a mark
   const tries = [];
-  if (found.logo && !wide) tries.push(['navbar', async () => found.logo.svg ? `data:image/svg+xml;base64,${Buffer.from(found.logo.svg).toString('base64')}` : inline(found.logo.src)]);
+  const readable = found.logo?.svg || found.logo?.src;
+  if (readable && !wide) tries.push(['navbar', async () => found.logo.svg ? `data:image/svg+xml;base64,${Buffer.from(found.logo.svg).toString('base64')}` : inline(found.logo.src)]);
   for (const i of found.icons) tries.push(['site icon', () => inline(i.src)]);
-  if (wide) tries.push(['navbar word', async () => found.logo.svg ? `data:image/svg+xml;base64,${Buffer.from(found.logo.svg).toString('base64')}` : inline(found.logo.src)]);
+  if (readable && wide) tries.push(['navbar word', async () => found.logo.svg ? `data:image/svg+xml;base64,${Buffer.from(found.logo.svg).toString('base64')}` : inline(found.logo.src)]);
   tries.push(['favicon.ico', () => inline(new URL('/favicon.ico', site).href)]);
   for (const [from, get] of tries) {
     try {
@@ -197,12 +198,12 @@ async function saveFonts() {
       const family = (rules['font-family'] ?? '').split('"').join('').split("'").join('');
       const range = (rules['unicode-range'] ?? '').toUpperCase();
       if (!wanted.has(family) || (range && !['U+0000', 'U+00??', 'U+00-', 'U+0-', 'U+20-', 'U+0020', 'U+??'].some((k) => range.includes(k))) || (rules['font-style'] ?? 'normal').includes('italic')) continue;
-      const source = (rules.src ?? '').split('url(').slice(1).map((s) => s.slice(0, s.indexOf(')')).split('"').join('').split("'").join('')).find((s) => s.includes('woff')) ;
+      const source = (rules.src ?? '').split('url(').slice(1).map((s) => s.slice(0, s.indexOf(')')).split('"').join('').split("'").join('')).find((s) => ['.woff', '.otf', '.ttf'].some((k) => s.includes(k)));
       if (!source || source.startsWith('data:') || faces.some((f) => f.family === family && f.weight === (rules['font-weight'] ?? '400'))) continue;
       const url = new URL(source, base).href;
       const r = await desk.request.get(url).catch(() => null);
       if (!r?.ok()) { console.warn(`Skipped the font ${url}`); continue; }
-      const file = `font-${faces.length}.${url.includes('.woff2') ? 'woff2' : 'woff'}`;
+      const file = `font-${faces.length}.${['woff2', 'woff', 'otf', 'ttf'].find((k) => url.includes(`.${k}`))}`;
       writeFileSync(`${DIR}/${file}`, await r.body());
       faces.push({ family, file, weight: rules['font-weight'] ?? '400' });
     }

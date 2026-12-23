@@ -292,7 +292,7 @@ const Strips = ({ f }: P) => {
   const run = 620 * (1 - progress(f, 0, 34)); // fast in, then settling
   const smear = Math.min(14, run / 24);
   const shots = brand.shots.map((s) => <Frame key={s} bg="#fff"><Img src={file(s)} style={{ width: '100%', maxWidth: 'none' }} /></Frame>);
-  const poster = <Frame key="logo" bg={color.deep}><Hills /><At x={300} y={195}><Mark size={Math.min(200, 300 / ratio)} on="dark" /></At></Frame>;
+  const poster = <Frame key="logo" bg={color.deep}><Hills /><At x={300} y={195}><Mark size={Math.min(200, 300 / ratio)} on="accent" /></At></Frame>;
   const reel = [...shots.slice(0, 2), poster, ...shots.slice(2)];
   const long = Array.from({ length: 10 }, (_, i) => i);
   return (
@@ -323,7 +323,7 @@ const Dawn = () => <Fill bg={DAWN} />;
 const scenes: Record<SceneId, [scene: (p: P & { ascii: string[] }) => ReactNode, on: Ground | null]> = {
   build: [Build, null], dawn: [Dawn, 'accent'], field: [Field, 'light'], chips: [Chips, 'light'], night: [() => <Lockup bg={color.night}>{brand.name}</Lockup>, 'dark'], keys: [Keys, 'accent'],
   wave: [Wave, 'dark'], marquee: [Marquee, 'accent'], lines: [Lines, 'dark'], word1: [words[0], 'accent'], word2: [words[1], 'dark'], word3: [words[2], 'light'], word4: [words[3], 'accent'],
-  waveBright: [(p) => <Wave {...p} bright />, 'accent'], hills: [({ f, len }) => <Fill bg={color.deep}><Hills zoom={1.01 + (0.02 * f) / len} /></Fill>, 'dark'], words: [Words, 'accent'], orbit: [Orbit, 'dark'],
+  waveBright: [(p) => <Wave {...p} bright />, 'accent'], hills: [({ f, len }) => <Fill bg={color.deep}><Hills zoom={1.01 + (0.02 * f) / len} /></Fill>, 'accent'], words: [Words, 'accent'], orbit: [Orbit, 'dark'],
   terminal: [Terminal, 'dark'], list: [List, 'dark'], ends: [() => <Lockup bg={color.accent} ink={color.on}>{brand.ends}</Lockup>, 'accent'], dock: [Dock, null], phone: [Phone, null], dawnAgain: [Dawn, 'accent'],
   closeup: [Closeup, 'accent'], laptop: [Laptop, 'light'], tagline: [Tagline, 'dark'], ascii: [Ascii, 'accent'], cards: [Cards, 'dark'], strips: [Strips, 'accent'], name: [Name, 'dark'],
 };
