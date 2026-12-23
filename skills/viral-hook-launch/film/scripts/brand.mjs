@@ -49,7 +49,8 @@ function read() {
 
   // Logo: the first picture in the home link at the top, else the first picture in the header.
   const top = [...document.querySelectorAll('a[href]')].filter((a) => new URL(a.href).origin === location.origin && new URL(a.href).pathname.split('/').filter(Boolean).length <= 1 && box(a).top < 140 && seen(a));
-  const picture = (e) => [...e.querySelectorAll('svg, img')].find(seen);
+  // Seasonal strips (snow, lights) can sit on the logo, so a mark-shaped picture wins over a wide one.
+  const picture = (e) => { const all = [...e.querySelectorAll('svg, img')].filter(seen); return all.find((p) => box(p).width / box(p).height <= 1.7) ?? all[0]; };
   const holder = top.find(picture) ?? [...document.querySelectorAll('header, nav')].find((e) => seen(e) && picture(e));
   const mark = holder && picture(holder);
   let logo = null;
