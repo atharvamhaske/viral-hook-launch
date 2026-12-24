@@ -311,7 +311,7 @@ const nameSize = () => fit(brand.name, 132, 1300);
 const slide = (f: number) => travel(f, 2, 26) * ((widthOf(brand.name, nameSize()) * 0.97 + NAME_GAP) / 2);
 const Name = ({ f }: P) => (
   <Fill bg={color.night}>
-    <div style={{ ...type(nameSize()), ...middle, lineHeight: 1.4, left: CX + HALF + NAME_GAP - slide(f), top: CY, clipPath: `inset(0 ${(1 - travel(f, 2, 26)) * 100}% 0 0)` }}>{brand.name}</div>
+    <div style={{ ...type(nameSize()), ...middle, lineHeight: 1.4, paddingRight: 12, left: CX + HALF + NAME_GAP - slide(f), top: CY, clipPath: `inset(0 ${(1 - travel(f, 2, 26)) * 100}% 0 0)` }}>{brand.name}</div>
     <At y={CY + 166} style={{ ...text(fit(brand.footer, 48, 1500, brand.fonts.body, 500), color.bright), opacity: progress(f, 26, 20) }}>{brand.footer}</At>
   </Fill>
 );
