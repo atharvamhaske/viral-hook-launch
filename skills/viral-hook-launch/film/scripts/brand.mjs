@@ -53,6 +53,15 @@ function read() {
   const picture = (e) => { const all = [...e.querySelectorAll('svg, img, canvas')].filter(seen); return all.find((p) => box(p).width / box(p).height <= 1.7) ?? all[0]; };
   const holder = top.find(picture) ?? [...document.querySelectorAll('header, nav')].find((e) => seen(e) && picture(e));
   const mark = holder && picture(holder);
+  const sprite = (href) => { // a <use> points into this page (#id) or into another file (icons.svg#id)
+    const [path, id] = (href ?? '').split('#');
+    if (!id) return null;
+    if (!path) return document.getElementById(id);
+    try {
+      const x = new XMLHttpRequest(); x.open('GET', path, false); x.send();
+      return new DOMParser().parseFromString(x.responseText, 'image/svg+xml').getElementById(id);
+    } catch { return null; }
+  };
   let logo = null;
   if (mark) {
     const r = box(mark);
@@ -62,7 +71,7 @@ function read() {
       const copy = mark.cloneNode(true);
       const [from, to] = [[mark, ...mark.querySelectorAll('*')], [copy, ...copy.querySelectorAll('*')]];
       from.forEach((e, i) => { const s = getComputedStyle(e); for (const k of ['fill', 'stroke', 'stroke-width', 'opacity', 'color']) to[i].style.setProperty(k, s.getPropertyValue(k)); });
-      from.forEach((e, i) => { if (e.tagName.toLowerCase() === 'use') { const t = document.querySelector(e.getAttribute('href') ?? e.getAttribute('xlink:href')); if (t) to[i].replaceWith(...t.cloneNode(true).childNodes); } });
+      from.forEach((e, i) => { if (e.tagName.toLowerCase() === 'use') { const t = sprite(e.getAttribute('href') ?? e.getAttribute('xlink:href')); if (!t) return; to[i].replaceWith(...t.cloneNode(true).childNodes); const v = t.getAttribute('viewBox'); if (v && !copy.getAttribute('viewBox')) copy.setAttribute('viewBox', v); } });
       copy.removeAttribute('class'); copy.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
       if (!copy.getAttribute('viewBox')) copy.setAttribute('viewBox', `0 0 ${r.width} ${r.height}`);
       logo.svg = copy.outerHTML;
