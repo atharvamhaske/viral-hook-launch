@@ -4,17 +4,19 @@ import { color, mix } from './brand';
 // Hills painted in code on a small canvas and dithered to tints of the brand colour, so they scale up as crisp pixels.
 const [W, H] = [960, 540];
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
-const SKY = [color.darkest, color.deep, color.dark, color.accent, color.bright, color.soft, color.pale];
-const HILLS = [[mix(color.accent, '#000000', 0.2), color.bright], [color.dark, mix(color.accent, '#000000', 0.12)], [color.deep, mix(color.accent, '#000000', 0.3)], [color.darkest, color.deep, color.dark]];
+const sky = () => [color.darkest, color.deep, color.dark, color.accent, color.bright, color.soft, color.pale];
+const slopes = () => [[mix(color.accent, '#000000', 0.2), color.bright], [color.dark, mix(color.accent, '#000000', 0.12)], [color.deep, mix(color.accent, '#000000', 0.3)], [color.darkest, color.deep, color.dark]];
 const ridge = [
   (x: number) => 292 + 34 * Math.sin(x / 88) + 22 * Math.sin(x / 41 + 2) + 5 * Math.sin(x / 9),
   (x: number) => 344 + 42 * Math.sin(x / 130 + 1.4) + 12 * Math.sin(x / 37) + 4 * Math.sin(x / 8),
   (x: number) => 402 + 36 * Math.sin(x / 160 + 3.4) + 9 * Math.sin(x / 48),
   (x: number) => 462 + 24 * Math.sin(x / 190 + 0.6) - 16 * random(`tree${Math.floor(x / 3)}`),
 ];
-let url: string | undefined;
+const urls = new Map<string, string>(); // one picture per accent
 export function hills() {
-  if (url) return url;
+  const made = urls.get(color.accent);
+  if (made) return made;
+  const [SKY, HILLS] = [sky(), slopes()];
   const canvas = Object.assign(document.createElement('canvas'), { width: W, height: H });
   const g = canvas.getContext('2d')!;
   const px = (x: number, y: number, fill: string) => { g.fillStyle = fill; g.fillRect(x, y, 1, 1); };
@@ -33,6 +35,7 @@ export function hills() {
     }
   }
   for (let i = 0; i < 110; i++) px(Math.round(random(`sx${i}`) * W), Math.round(random(`sy${i}`) * 180), color.pale);
-  url = canvas.toDataURL();
+  const url = canvas.toDataURL();
+  urls.set(color.accent, url);
   return url;
 }

@@ -41,7 +41,7 @@ npm run sheet
 ## What it reads from the site
 
 - Logo: from the navbar, else the site icon. It is recoloured to stay readable on light, dark and brand colour
-- Colour: the strongest one on buttons, links and headings. The film uses only that, black and white
+- Colour: the strongest one on buttons, links and headings. The film uses only that, black and white, unless you set `palette` in `src/brand.json`
 - Type: the headline and body fonts
 - Screens: the real site on a phone and a laptop
 

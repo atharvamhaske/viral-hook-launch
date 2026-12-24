@@ -104,13 +104,22 @@ function read() {
   for (const k of ['--primary', '--accent', '--brand', '--color-primary', '--color-accent', '--color-brand']) { const v = root.getPropertyValue(k).trim(); if (v && CSS.supports('color', v)) vote(v, 12_000); }
   const accents = [...votes.values()].sort((a, b) => b.n - a.n).slice(0, 5).map((v) => '#' + v.rgb.map((c) => c.toString(16).padStart(2, '0')).join(''));
 
+  // Every colour the site names in its own variables, for a film in more than one colour.
+  const colours = {};
+  for (const [k] of document.documentElement.computedStyleMap()) {
+    const v = k.startsWith('--') && root.getPropertyValue(k).trim();
+    if (!v || !CSS.supports('color', v)) continue;
+    const [r, g, b, a] = rgba(v);
+    if (a === 255) colours[k] = '#' + [r, g, b].map((c) => c.toString(16).padStart(2, '0')).join('');
+  }
+
   // The headline is the biggest type on the first screen, which is not always the h1.
   const h1 = [...document.querySelectorAll('h1, h2, p, div, span')].filter((e) => { const n = clean(e.innerText).length; return n > 7 && n < 90 && box(e).top < innerHeight && seen(e); }).sort((a, b) => parseFloat(getComputedStyle(b).fontSize) - parseFloat(getComputedStyle(a).fontSize) || (b.tagName === 'H1') - (a.tagName === 'H1') || clean(b.innerText).length - clean(a.innerText).length)[0] ?? document.querySelector('h1');
   const family = (e) => (e ? getComputedStyle(e).fontFamily.split(',')[0].trim().split('"').join('').split("'").join('') : 'sans-serif');
   const words = (q, max) => [...new Set([...document.querySelectorAll(q)].filter(seen).map((e) => clean(e.textContent)).filter((t) => t && t.length <= max))];
   const meta = (n) => clean(document.querySelector(`meta[name="${n}"], meta[property="${n}"]`)?.content);
   return {
-    logo, icons, accents,
+    logo, icons, accents, colours,
     dark: (() => { const [r, g, b, a] = rgba(getComputedStyle(document.body).backgroundColor); const [r2, g2, b2, a2] = rgba(root.backgroundColor); return (a > 128 ? r + g + b : a2 > 128 ? r2 + g2 + b2 : 765) < 240; })(),
     fonts: { display: family(h1), body: family(document.querySelector('p') ?? document.body), weight: h1 ? Number(getComputedStyle(h1).fontWeight) : 600 },
     inline: [...document.querySelectorAll('style')].map((s) => s.textContent).join('\n'),
@@ -236,7 +245,7 @@ const word = (i) => pool[i % Math.max(1, pool.length)] ?? name;
 const headline = t.h1.length && t.h1.length <= 60 ? t.h1 : t.h2.find((h) => h.length <= 60) ?? t.description.slice(0, 60);
 const icons = ['Sparkles', 'Zap', 'Heart', 'Bell', 'Star', 'Send', 'Layers', 'Clock', 'Shield'];
 const brand = {
-  name, domain, accent: found.accents[0] ?? '#111111', dark: found.dark,
+  name, domain, accent: found.accents[0] ?? '#111111', palette: null, dark: found.dark,
   logo, phoneLogo: onPhone.logo ? { x: onPhone.logo.x, y: onPhone.logo.y } : null,
   fonts: { ...found.fonts, faces },
   headline, shout: `Meet ${name}.`, footer: domain,
@@ -248,6 +257,6 @@ const brand = {
 };
 writeFileSync('src/brand.json', `${JSON.stringify(brand, null, 2)}\n`);
 writeFileSync(`${DIR}/ascii.json`, JSON.stringify(ascii));
-writeFileSync(`${DIR}/site.json`, `${JSON.stringify({ ...t, accents: found.accents }, null, 2)}\n`);
+writeFileSync(`${DIR}/site.json`, `${JSON.stringify({ ...t, accents: found.accents, colours: found.colours }, null, 2)}\n`);
 console.log(`${name}: accent ${brand.accent}, ${logo.kind} logo from the ${logo.from}, ${faces.length} font files, ${shots.length} screenshots.`);
 console.log(`The site's own words are in ${DIR}/site.json. Now rewrite the text in src/brand.json with them.`);
