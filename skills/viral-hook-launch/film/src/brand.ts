@@ -21,14 +21,17 @@ const counts: [keyof Brand, number][] = [['intro', 3], ['chips', 3], ['keys', 2]
 for (const [key, n] of counts) if ((brand[key] as unknown[]).length !== n) throw new Error(`brand.json: "${key}" needs exactly ${n} entries`);
 
 const parse = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-for (const hex of [brand.accent, ...(brand.palette ? [brand.palette.paper, brand.palette.ink, ...brand.palette.accents] : [])]) if (hex.length !== 7 || parse(hex).some(Number.isNaN)) throw new Error(`brand.json: "${hex}" must look like #e7124d`);
+for (const hex of [brand.accent, ...(brand.palette ? [brand.palette.paper, brand.palette.ink, ...brand.palette.accents] : [])]) if (!/^#[0-9a-f]{6}$/i.test(hex)) throw new Error(`brand.json: "${hex}" must look like #e7124d`);
 /** a moved towards b by t. */
 export const mix = (a: string, b: string, t: number) => `#${parse(a).map((v, i) => Math.round(v + (parse(b)[i] - v) * t).toString(16).padStart(2, '0')).join('')}`;
 const luminance = (hex: string) => parse(hex).map((v) => v / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((n, v, i) => n + v * [0.2126, 0.7152, 0.0722][i], 0);
 
 const site = brand.palette;
-const [white, black] = [site?.paper ?? '#ffffff', site?.ink ?? '#000000'];
-const isWhiteOn = (a: string) => 1.05 / (luminance(a) + 0.05) > 2.4;
+const white = site?.paper ?? '#ffffff';
+export const black = site?.ink ?? '#000000';
+const contrast = (a: string, b: string) => { const [x, y] = [luminance(a), luminance(b)]; return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+/** Without a palette white wins early, as it looks better on a strong colour. With one, the more readable of paper and ink. */
+const isWhiteOn = (a: string) => (site ? contrast(a, white) > contrast(a, black) : contrast(a, white) > 2.4);
 const on = (a: string) => (isWhiteOn(a) ? white : site?.ink ?? '#0a0a0b');
 /** An accent with its tints and shades. */
 const shades = (a: string) => ({

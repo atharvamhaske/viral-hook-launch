@@ -1,11 +1,11 @@
 import { random } from 'remotion';
-import { color, mix } from './brand';
+import { black, color, mix } from './brand';
 
 // Hills painted in code on a small canvas and dithered to tints of the brand colour, so they scale up as crisp pixels.
 const [W, H] = [960, 540];
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 const sky = () => [color.darkest, color.deep, color.dark, color.accent, color.bright, color.soft, color.pale];
-const slopes = () => [[mix(color.accent, '#000000', 0.2), color.bright], [color.dark, mix(color.accent, '#000000', 0.12)], [color.deep, mix(color.accent, '#000000', 0.3)], [color.darkest, color.deep, color.dark]];
+const slopes = () => [[mix(color.accent, black, 0.2), color.bright], [color.dark, mix(color.accent, black, 0.12)], [color.deep, mix(color.accent, black, 0.3)], [color.darkest, color.deep, color.dark]];
 const ridge = [
   (x: number) => 292 + 34 * Math.sin(x / 88) + 22 * Math.sin(x / 41 + 2) + 5 * Math.sin(x / 9),
   (x: number) => 344 + 42 * Math.sin(x / 130 + 1.4) + 12 * Math.sin(x / 37) + 4 * Math.sin(x / 8),
