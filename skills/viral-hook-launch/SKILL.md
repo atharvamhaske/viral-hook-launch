@@ -37,7 +37,8 @@ Look at `public/brand/logo.png`, `page-1.png` and `phone.png` before writing any
 
 - Wrong logo, or a word instead of a mark: replace `logo.png` with the right one, cut to its edges with a clear background, and set `logo.ratio` to width divided by height.
 - `logo.kind`: `flat` turns white on dark, `detailed` keeps its colours and gets a white edge, `badge` is a filled square and stays as it is.
-- Wrong colour: pick another from `accents` in `site.json`. One brand colour only.
+- Wrong colour: pick another from `accents` in `site.json`. One brand colour only, unless the site clearly uses more (next point).
+- More than one colour: when the site is built on tinted paper and ink, or on several colours, set `palette` to `{ "paper": "#faf8f3", "ink": "#1f1d1a", "accents": ["#c2412d", "#3f7d4e"] }`. Take them from `colours` in `site.json`, which lists the site's own colour variables. `paper` is light and `ink` is dark: they replace white and black. `accents` take turns with `accent`. Leave it `null` for one colour.
 - A blank or cookie-covered screenshot: point `screen`, `closeup` or `shots` at a better one.
 
 ## 4. Write the words
@@ -71,7 +72,7 @@ Open `out/sheet.png`. It has the middle frame of every scene. Fix and render aga
 
 - the logo reads in every frame, on light, dark and brand colour
 - no word is cut off or touches the logo
-- only the brand colour, black and white show, apart from real screenshots and product pictures
+- only the brand colour, black and white show (or the colours in `palette`), apart from real screenshots and product pictures
 - the phone and the laptop show the product, not a blank page or a dialog
 - the last frame has the name and the address
 

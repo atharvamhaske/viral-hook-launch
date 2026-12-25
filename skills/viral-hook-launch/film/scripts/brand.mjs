@@ -36,7 +36,7 @@ async function visit(viewport, scale, isMobile) {
 }
 
 /** The logo's place on the page, the brand colour, the type and the words, read inside the page. */
-function read() {
+async function read() {
   const clean = (s) => (s ?? '').split(/\s+/).join(' ').trim();
   const canvas = Object.assign(document.createElement('canvas'), { width: 1, height: 1 });
   const pen = canvas.getContext('2d', { willReadFrequently: true });
@@ -53,6 +53,62 @@ function read() {
   const picture = (e) => { const all = [...e.querySelectorAll('svg, img, canvas')].filter(seen); return all.find((p) => box(p).width / box(p).height <= 1.7) ?? all[0]; };
   const holder = top.find(picture) ?? [...document.querySelectorAll('header, nav')].find((e) => seen(e) && picture(e));
   const mark = holder && picture(holder);
+  // A <use> points into its own page (#id) or into another file of this site (icons.svg#id).
+  const files = new Map();
+  const load = (url) => {
+    const key = url.pathname + url.search;
+    if (url.origin !== location.origin) return null;
+    if (!files.has(key)) files.set(key, fetch(url, { signal: AbortSignal.timeout(10_000) }).then((a) => (a.ok ? a.text() : null)).then((t) => t && new DOMParser().parseFromString(t, 'image/svg+xml')).catch(() => null));
+    return files.get(key);
+  };
+  const NS = 'http://www.w3.org/2000/svg';
+  let copies = 0;
+  /** What a <use> shows, as plain SVG, with the gradients, masks and shapes it refers to. `home` is the document it sits in, `base` that document's address. */
+  const unfold = async (use, home = document, base = document.baseURI, depth = 0) => {
+    const href = use.getAttribute('href') ?? use.getAttribute('xlink:href') ?? '';
+    const url = new URL(href, base);
+    const from = href.startsWith('#') ? home : await load(url);
+    const target = from?.getElementById(decodeURIComponent(url.hash.slice(1)));
+    if (!target || depth > 4) return null;
+    const group = document.createElementNS(NS, 'g');
+    const defs = group.appendChild(document.createElementNS(NS, 'defs'));
+    const [x, y] = [use.getAttribute('x') ?? 0, use.getAttribute('y') ?? 0];
+    if (['symbol', 'svg'].includes(target.localName)) { // keeps its own viewBox and attributes
+      const inner = group.appendChild(document.createElementNS(NS, 'svg'));
+      for (const a of target.attributes) if (!['id', 'xmlns'].includes(a.name) && !a.name.includes(':')) inner.setAttribute(a.name, a.value);
+      for (const [k, v] of Object.entries({ x, y, width: use.getAttribute('width') ?? '100%', height: use.getAttribute('height') ?? '100%' })) inner.setAttribute(k, v);
+      inner.append(...target.cloneNode(true).childNodes);
+    } else {
+      const inner = group.appendChild(document.createElementNS(NS, 'g'));
+      inner.setAttribute('transform', `translate(${x} ${y})`);
+      inner.append(target.cloneNode(true));
+    }
+    const refers = /url\((?:&quot;|["'])?#([^)"'&]+)|href="#([^"]+)"/g;
+    const had = new Set([target.id, ...[...target.querySelectorAll('[id]')].map((e) => e.id)]);
+    for (let size = -1; size !== had.size;) { // a definition can refer to another one
+      size = had.size;
+      for (const [, a, b] of group.outerHTML.matchAll(refers)) {
+        const id = a ?? b, def = had.has(id) ? null : from.getElementById(id);
+        had.add(id);
+        if (def) defs.append(def.cloneNode(true));
+      }
+    }
+    for (const e of group.querySelectorAll('use')) { // the file can draw from yet another file
+      if ((e.getAttribute('href') ?? e.getAttribute('xlink:href') ?? '#').startsWith('#')) continue;
+      const shown = await unfold(e, from, url.href, depth + 1);
+      if (!shown) continue;
+      for (const a of e.attributes) if (!['id', 'href', 'x', 'y', 'width', 'height'].includes(a.name) && !a.name.includes(':')) shown.setAttribute(a.name, a.value);
+      e.replaceWith(shown);
+    }
+    const mine = `copy${++copies}-`; // two files can both have a "paint"
+    const ids = new Set([...group.querySelectorAll('[id]')].map((e) => e.id));
+    for (const e of group.querySelectorAll('*')) for (const a of [...e.attributes]) {
+      if (a.name === 'id') a.value = mine + a.value;
+      else if (['href', 'xlink:href'].includes(a.name)) { if (ids.has(a.value.slice(1)) && a.value.startsWith('#')) a.value = `#${mine}${a.value.slice(1)}`; }
+      else if (a.value.includes('url(')) a.value = a.value.replace(/url\((["']?)#([^)"']+)\1\)/g, (all, _, id) => (ids.has(id) ? `url(#${mine}${id})` : all));
+    }
+    return group;
+  };
   let logo = null;
   if (mark) {
     const r = box(mark);
@@ -62,9 +118,15 @@ function read() {
       const copy = mark.cloneNode(true);
       const [from, to] = [[mark, ...mark.querySelectorAll('*')], [copy, ...copy.querySelectorAll('*')]];
       from.forEach((e, i) => { const s = getComputedStyle(e); for (const k of ['fill', 'stroke', 'stroke-width', 'opacity', 'color']) to[i].style.setProperty(k, s.getPropertyValue(k)); });
-      from.forEach((e, i) => { if (e.tagName.toLowerCase() === 'use') { const t = document.querySelector(e.getAttribute('href') ?? e.getAttribute('xlink:href')); if (t) to[i].replaceWith(...t.cloneNode(true).childNodes); } });
+      for (const [i, e] of from.entries()) {
+        const shown = e.localName === 'use' && await unfold(e);
+        if (!shown) continue;
+        for (const k of ['style', 'transform']) if (to[i].hasAttribute(k)) shown.setAttribute(k, to[i].getAttribute(k));
+        to[i].replaceWith(shown);
+      }
       copy.removeAttribute('class'); copy.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
       if (!copy.getAttribute('viewBox')) copy.setAttribute('viewBox', `0 0 ${r.width} ${r.height}`);
+      copy.setAttribute('xmlns:xlink', 'http://www.w3.org/1999/xlink'); // older sprites use xlink:href
       logo.svg = copy.outerHTML;
     }
   }
@@ -95,13 +157,22 @@ function read() {
   for (const k of ['--primary', '--accent', '--brand', '--color-primary', '--color-accent', '--color-brand']) { const v = root.getPropertyValue(k).trim(); if (v && CSS.supports('color', v)) vote(v, 12_000); }
   const accents = [...votes.values()].sort((a, b) => b.n - a.n).slice(0, 5).map((v) => '#' + v.rgb.map((c) => c.toString(16).padStart(2, '0')).join(''));
 
+  // Every colour the site names in its own variables, for a film in more than one colour.
+  const colours = {};
+  for (const [k] of document.documentElement.computedStyleMap()) {
+    const v = k.startsWith('--') && root.getPropertyValue(k).trim();
+    if (!v || /currentcolor/i.test(v) || !CSS.supports('color', v)) continue; // currentcolor is no colour of its own
+    const [r, g, b, a] = rgba(v);
+    if (a === 255) colours[k] = '#' + [r, g, b].map((c) => c.toString(16).padStart(2, '0')).join('');
+  }
+
   // The headline is the biggest type on the first screen, which is not always the h1.
   const h1 = [...document.querySelectorAll('h1, h2, p, div, span')].filter((e) => { const n = clean(e.innerText).length; return n > 7 && n < 90 && box(e).top < innerHeight && seen(e); }).sort((a, b) => parseFloat(getComputedStyle(b).fontSize) - parseFloat(getComputedStyle(a).fontSize) || (b.tagName === 'H1') - (a.tagName === 'H1') || clean(b.innerText).length - clean(a.innerText).length)[0] ?? document.querySelector('h1');
   const family = (e) => (e ? getComputedStyle(e).fontFamily.split(',')[0].trim().split('"').join('').split("'").join('') : 'sans-serif');
   const words = (q, max) => [...new Set([...document.querySelectorAll(q)].filter(seen).map((e) => clean(e.textContent)).filter((t) => t && t.length <= max))];
   const meta = (n) => clean(document.querySelector(`meta[name="${n}"], meta[property="${n}"]`)?.content);
   return {
-    logo, icons, accents,
+    logo, icons, accents, colours,
     dark: (() => { const [r, g, b, a] = rgba(getComputedStyle(document.body).backgroundColor); const [r2, g2, b2, a2] = rgba(root.backgroundColor); return (a > 128 ? r + g + b : a2 > 128 ? r2 + g2 + b2 : 765) < 240; })(),
     fonts: { display: family(h1), body: family(document.querySelector('p') ?? document.body), weight: h1 ? Number(getComputedStyle(h1).fontWeight) : 600 },
     inline: [...document.querySelectorAll('style')].map((s) => s.textContent).join('\n'),
@@ -227,7 +298,7 @@ const word = (i) => pool[i % Math.max(1, pool.length)] ?? name;
 const headline = t.h1.length && t.h1.length <= 60 ? t.h1 : t.h2.find((h) => h.length <= 60) ?? t.description.slice(0, 60);
 const icons = ['Sparkles', 'Zap', 'Heart', 'Bell', 'Star', 'Send', 'Layers', 'Clock', 'Shield'];
 const brand = {
-  name, domain, accent: found.accents[0] ?? '#111111', dark: found.dark,
+  name, domain, accent: found.accents[0] ?? '#111111', palette: null, dark: found.dark,
   logo, phoneLogo: onPhone.logo ? { x: onPhone.logo.x, y: onPhone.logo.y } : null,
   fonts: { ...found.fonts, faces },
   headline, shout: `Meet ${name}.`, footer: domain,
@@ -239,6 +310,6 @@ const brand = {
 };
 writeFileSync('src/brand.json', `${JSON.stringify(brand, null, 2)}\n`);
 writeFileSync(`${DIR}/ascii.json`, JSON.stringify(ascii));
-writeFileSync(`${DIR}/site.json`, `${JSON.stringify({ ...t, accents: found.accents }, null, 2)}\n`);
+writeFileSync(`${DIR}/site.json`, `${JSON.stringify({ ...t, accents: found.accents, colours: found.colours }, null, 2)}\n`);
 console.log(`${name}: accent ${brand.accent}, ${logo.kind} logo from the ${logo.from}, ${faces.length} font files, ${shots.length} screenshots.`);
 console.log(`The site's own words are in ${DIR}/site.json. Now rewrite the text in src/brand.json with them.`);
