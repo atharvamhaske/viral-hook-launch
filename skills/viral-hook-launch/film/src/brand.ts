@@ -27,6 +27,7 @@ export const mix = (a: string, b: string, t: number) => `#${parse(a).map((v, i) 
 const luminance = (hex: string) => parse(hex).map((v) => v / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((n, v, i) => n + v * [0.2126, 0.7152, 0.0722][i], 0);
 
 const site = brand.palette;
+if (site && luminance(site.paper) <= luminance(site.ink)) throw new Error('brand.json: "palette" needs a light "paper" and a dark "ink"');
 const white = site?.paper ?? '#ffffff';
 export const black = site?.ink ?? '#000000';
 const contrast = (a: string, b: string) => { const [x, y] = [luminance(a), luminance(b)]; return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
