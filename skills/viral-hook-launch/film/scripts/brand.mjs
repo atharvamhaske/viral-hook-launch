@@ -53,21 +53,23 @@ async function read() {
   const picture = (e) => { const all = [...e.querySelectorAll('svg, img, canvas')].filter(seen); return all.find((p) => box(p).width / box(p).height <= 1.7) ?? all[0]; };
   const holder = top.find(picture) ?? [...document.querySelectorAll('header, nav')].find((e) => seen(e) && picture(e));
   const mark = holder && picture(holder);
-  // A <use> points into this page (#id) or into another file of this site (icons.svg#id).
+  // A <use> points into its own page (#id) or into another file of this site (icons.svg#id).
   const files = new Map();
-  for (const e of mark ? mark.querySelectorAll('use') : []) {
-    const url = new URL(e.href.baseVal, document.baseURI);
-    if (e.href.baseVal.startsWith('#') || url.origin !== location.origin || files.has(url.pathname + url.search)) continue;
-    const answer = await fetch(url, { signal: AbortSignal.timeout(10_000) }).then((a) => (a.ok ? a.text() : null)).catch(() => null);
-    files.set(url.pathname + url.search, answer && new DOMParser().parseFromString(answer, 'image/svg+xml'));
-  }
+  const load = (url) => {
+    const key = url.pathname + url.search;
+    if (url.origin !== location.origin) return null;
+    if (!files.has(key)) files.set(key, fetch(url, { signal: AbortSignal.timeout(10_000) }).then((a) => (a.ok ? a.text() : null)).then((t) => t && new DOMParser().parseFromString(t, 'image/svg+xml')).catch(() => null));
+    return files.get(key);
+  };
   const NS = 'http://www.w3.org/2000/svg';
-  /** What a <use> shows, as plain SVG, with the gradients, masks and shapes it refers to. */
-  const unfold = (use) => {
-    const url = new URL(use.href.baseVal, document.baseURI);
-    const from = use.href.baseVal.startsWith('#') ? document : files.get(url.pathname + url.search);
+  let copies = 0;
+  /** What a <use> shows, as plain SVG, with the gradients, masks and shapes it refers to. `home` is the document it sits in, `base` that document's address. */
+  const unfold = async (use, home = document, base = document.baseURI, depth = 0) => {
+    const href = use.getAttribute('href') ?? use.getAttribute('xlink:href') ?? '';
+    const url = new URL(href, base);
+    const from = href.startsWith('#') ? home : await load(url);
     const target = from?.getElementById(decodeURIComponent(url.hash.slice(1)));
-    if (!target) return null;
+    if (!target || depth > 4) return null;
     const group = document.createElementNS(NS, 'g');
     const defs = group.appendChild(document.createElementNS(NS, 'defs'));
     const [x, y] = [use.getAttribute('x') ?? 0, use.getAttribute('y') ?? 0];
@@ -81,14 +83,29 @@ async function read() {
       inner.setAttribute('transform', `translate(${x} ${y})`);
       inner.append(target.cloneNode(true));
     }
+    const refers = /url\((?:&quot;|["'])?#([^)"'&]+)|href="#([^"]+)"/g;
     const had = new Set([target.id, ...[...target.querySelectorAll('[id]')].map((e) => e.id)]);
     for (let size = -1; size !== had.size;) { // a definition can refer to another one
       size = had.size;
-      for (const [, a, b] of group.outerHTML.matchAll(/url\((?:&quot;|["'])?#([^)"'&]+)|href="#([^"]+)"/g)) {
+      for (const [, a, b] of group.outerHTML.matchAll(refers)) {
         const id = a ?? b, def = had.has(id) ? null : from.getElementById(id);
         had.add(id);
         if (def) defs.append(def.cloneNode(true));
       }
+    }
+    for (const e of group.querySelectorAll('use')) { // the file can draw from yet another file
+      if ((e.getAttribute('href') ?? e.getAttribute('xlink:href') ?? '#').startsWith('#')) continue;
+      const shown = await unfold(e, from, url.href, depth + 1);
+      if (!shown) continue;
+      for (const a of e.attributes) if (!['id', 'href', 'x', 'y', 'width', 'height'].includes(a.name) && !a.name.includes(':')) shown.setAttribute(a.name, a.value);
+      e.replaceWith(shown);
+    }
+    const mine = `copy${++copies}-`; // two files can both have a "paint"
+    const ids = new Set([...group.querySelectorAll('[id]')].map((e) => e.id));
+    for (const e of group.querySelectorAll('*')) for (const a of [...e.attributes]) {
+      if (a.name === 'id') a.value = mine + a.value;
+      else if (['href', 'xlink:href'].includes(a.name)) { if (ids.has(a.value.slice(1)) && a.value.startsWith('#')) a.value = `#${mine}${a.value.slice(1)}`; }
+      else if (a.value.includes('url(')) a.value = a.value.replace(/url\((["']?)#([^)"']+)\1\)/g, (all, _, id) => (ids.has(id) ? `url(#${mine}${id})` : all));
     }
     return group;
   };
@@ -101,12 +118,12 @@ async function read() {
       const copy = mark.cloneNode(true);
       const [from, to] = [[mark, ...mark.querySelectorAll('*')], [copy, ...copy.querySelectorAll('*')]];
       from.forEach((e, i) => { const s = getComputedStyle(e); for (const k of ['fill', 'stroke', 'stroke-width', 'opacity', 'color']) to[i].style.setProperty(k, s.getPropertyValue(k)); });
-      from.forEach((e, i) => {
-        const shown = e.localName === 'use' && unfold(e);
-        if (!shown) return;
+      for (const [i, e] of from.entries()) {
+        const shown = e.localName === 'use' && await unfold(e);
+        if (!shown) continue;
         for (const k of ['style', 'transform']) if (to[i].hasAttribute(k)) shown.setAttribute(k, to[i].getAttribute(k));
         to[i].replaceWith(shown);
-      });
+      }
       copy.removeAttribute('class'); copy.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
       if (!copy.getAttribute('viewBox')) copy.setAttribute('viewBox', `0 0 ${r.width} ${r.height}`);
       logo.svg = copy.outerHTML;
