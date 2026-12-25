@@ -36,7 +36,7 @@ async function visit(viewport, scale, isMobile) {
 }
 
 /** The logo's place on the page, the brand colour, the type and the words, read inside the page. */
-function read() {
+async function read() {
   const clean = (s) => (s ?? '').split(/\s+/).join(' ').trim();
   const canvas = Object.assign(document.createElement('canvas'), { width: 1, height: 1 });
   const pen = canvas.getContext('2d', { willReadFrequently: true });
@@ -53,14 +53,44 @@ function read() {
   const picture = (e) => { const all = [...e.querySelectorAll('svg, img, canvas')].filter(seen); return all.find((p) => box(p).width / box(p).height <= 1.7) ?? all[0]; };
   const holder = top.find(picture) ?? [...document.querySelectorAll('header, nav')].find((e) => seen(e) && picture(e));
   const mark = holder && picture(holder);
-  const sprite = (href) => { // a <use> points into this page (#id) or into another file (icons.svg#id)
-    const [path, id] = (href ?? '').split('#');
-    if (!id) return null;
-    if (!path) return document.getElementById(id);
-    try {
-      const x = new XMLHttpRequest(); x.open('GET', path, false); x.send();
-      return new DOMParser().parseFromString(x.responseText, 'image/svg+xml').getElementById(id);
-    } catch { return null; }
+  // A <use> points into this page (#id) or into another file of this site (icons.svg#id).
+  const files = new Map();
+  for (const e of mark ? mark.querySelectorAll('use') : []) {
+    const url = new URL(e.href.baseVal, document.baseURI);
+    if (e.href.baseVal.startsWith('#') || url.origin !== location.origin || files.has(url.pathname + url.search)) continue;
+    const answer = await fetch(url, { signal: AbortSignal.timeout(10_000) }).then((a) => (a.ok ? a.text() : null)).catch(() => null);
+    files.set(url.pathname + url.search, answer && new DOMParser().parseFromString(answer, 'image/svg+xml'));
+  }
+  const NS = 'http://www.w3.org/2000/svg';
+  /** What a <use> shows, as plain SVG, with the gradients, masks and shapes it refers to. */
+  const unfold = (use) => {
+    const url = new URL(use.href.baseVal, document.baseURI);
+    const from = use.href.baseVal.startsWith('#') ? document : files.get(url.pathname + url.search);
+    const target = from?.getElementById(decodeURIComponent(url.hash.slice(1)));
+    if (!target) return null;
+    const group = document.createElementNS(NS, 'g');
+    const defs = group.appendChild(document.createElementNS(NS, 'defs'));
+    const [x, y] = [use.getAttribute('x') ?? 0, use.getAttribute('y') ?? 0];
+    if (['symbol', 'svg'].includes(target.localName)) { // keeps its own viewBox and attributes
+      const inner = group.appendChild(document.createElementNS(NS, 'svg'));
+      for (const a of target.attributes) if (!['id', 'xmlns'].includes(a.name) && !a.name.includes(':')) inner.setAttribute(a.name, a.value);
+      for (const [k, v] of Object.entries({ x, y, width: use.getAttribute('width') ?? '100%', height: use.getAttribute('height') ?? '100%' })) inner.setAttribute(k, v);
+      inner.append(...target.cloneNode(true).childNodes);
+    } else {
+      const inner = group.appendChild(document.createElementNS(NS, 'g'));
+      inner.setAttribute('transform', `translate(${x} ${y})`);
+      inner.append(target.cloneNode(true));
+    }
+    const had = new Set([target.id, ...[...target.querySelectorAll('[id]')].map((e) => e.id)]);
+    for (let size = -1; size !== had.size;) { // a definition can refer to another one
+      size = had.size;
+      for (const [, a, b] of group.outerHTML.matchAll(/url\((?:&quot;|["'])?#([^)"'&]+)|href="#([^"]+)"/g)) {
+        const id = a ?? b, def = had.has(id) ? null : from.getElementById(id);
+        had.add(id);
+        if (def) defs.append(def.cloneNode(true));
+      }
+    }
+    return group;
   };
   let logo = null;
   if (mark) {
@@ -71,7 +101,12 @@ function read() {
       const copy = mark.cloneNode(true);
       const [from, to] = [[mark, ...mark.querySelectorAll('*')], [copy, ...copy.querySelectorAll('*')]];
       from.forEach((e, i) => { const s = getComputedStyle(e); for (const k of ['fill', 'stroke', 'stroke-width', 'opacity', 'color']) to[i].style.setProperty(k, s.getPropertyValue(k)); });
-      from.forEach((e, i) => { if (e.tagName.toLowerCase() === 'use') { const t = sprite(e.getAttribute('href') ?? e.getAttribute('xlink:href')); if (!t) return; to[i].replaceWith(...t.cloneNode(true).childNodes); const v = t.getAttribute('viewBox'); if (v && !copy.getAttribute('viewBox')) copy.setAttribute('viewBox', v); } });
+      from.forEach((e, i) => {
+        const shown = e.localName === 'use' && unfold(e);
+        if (!shown) return;
+        for (const k of ['style', 'transform']) if (to[i].hasAttribute(k)) shown.setAttribute(k, to[i].getAttribute(k));
+        to[i].replaceWith(shown);
+      });
       copy.removeAttribute('class'); copy.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
       if (!copy.getAttribute('viewBox')) copy.setAttribute('viewBox', `0 0 ${r.width} ${r.height}`);
       logo.svg = copy.outerHTML;
@@ -108,7 +143,7 @@ function read() {
   const colours = {};
   for (const [k] of document.documentElement.computedStyleMap()) {
     const v = k.startsWith('--') && root.getPropertyValue(k).trim();
-    if (!v || !CSS.supports('color', v)) continue;
+    if (!v || /currentcolor/i.test(v) || !CSS.supports('color', v)) continue; // currentcolor is no colour of its own
     const [r, g, b, a] = rgba(v);
     if (a === 255) colours[k] = '#' + [r, g, b].map((c) => c.toString(16).padStart(2, '0')).join('');
   }
