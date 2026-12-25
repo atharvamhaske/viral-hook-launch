@@ -126,6 +126,7 @@ async function read() {
       }
       copy.removeAttribute('class'); copy.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
       if (!copy.getAttribute('viewBox')) copy.setAttribute('viewBox', `0 0 ${r.width} ${r.height}`);
+      copy.setAttribute('xmlns:xlink', 'http://www.w3.org/1999/xlink'); // older sprites use xlink:href
       logo.svg = copy.outerHTML;
     }
   }
