@@ -2,6 +2,12 @@
 
 An agent skill that turns one website link into a 7 second launch video.
 
+**See what people made with it: [viralhooklaunch.lol](https://viralhooklaunch.lol)**
+
+[![The viralhook gallery: a wall of 7 second launch films made with this skill](examples/viralhook.jpg)](https://viralhooklaunch.lol)
+
+Made one? Post it on X, tag [@AtharvaXDevs](https://x.com/AtharvaXDevs), and submit it on the [gallery](https://viralhooklaunch.lol).
+
 The logo stays dead centre. Thirty scenes cut around it, very fast at first, then slower, until the name lands. The skill reads your name, logo, brand colour, fonts, headline and screenshots from the site.
 
 | [Meadows](https://trymeadows.site) | [gofunc](https://gofunc.xyz) |
@@ -63,3 +69,10 @@ The gofunc logo is based on the Go gopher by Renee French. Icons are from [Lucid
 ## Licence
 
 MIT for the code. The Meadows and gofunc names, logos and artwork in `examples` are not covered.
+
+## Sponsors
+
+- [gofunc](https://gofunc.xyz): see your goroutines. A Go execution trace viewer in the browser.
+- [Meadows](https://trymeadows.site): custom folder icons and folder pets for Mac.
+
+Sponsors lead the wall on [viralhooklaunch.lol](https://viralhooklaunch.lol) and are listed here. To take a slot, press Sponsor on the site or DM [@AtharvaXDevs](https://x.com/AtharvaXDevs).
