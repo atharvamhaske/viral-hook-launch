@@ -1,12 +1,23 @@
-# viral-hook-launch
+<p align="center">
+  <a href="https://viralhooklaunch.lol"><img src="examples/viralhook-logo.png" width="72" alt="viralhook logo"></a>
+</p>
 
-An agent skill that turns one website link into a 7 second launch video.
+<h1 align="center">viral-hook-launch</h1>
 
-**See what people made with it: [viralhooklaunch.lol](https://viralhooklaunch.lol)**
+<p align="center">
+  An agent skill that turns one website link into a 7 second launch video.
+</p>
 
-[![The viralhook gallery: a wall of 7 second launch films made with this skill](examples/viralhook.jpg)](https://viralhooklaunch.lol)
+<p align="center">
+  <a href="https://viralhooklaunch.lol"><b>See films made with it</b></a> ·
+  <a href="https://viralhooklaunch.lol/submit">Submit yours</a> ·
+  <a href="https://viralhooklaunch.lol/sponsor">Sponsor</a> ·
+  <a href="https://x.com/AtharvaXDevs">@AtharvaXDevs</a>
+</p>
 
-Made one? Post it on X, tag [@AtharvaXDevs](https://x.com/AtharvaXDevs), and submit it on the [gallery](https://viralhooklaunch.lol).
+<p align="center">
+  <a href="https://viralhooklaunch.lol"><img src="examples/viralhook.jpg" alt="The viralhook gallery: a wall of 7 second launch films made with this skill"></a>
+</p>
 
 The logo stays dead centre. Thirty scenes cut around it, very fast at first, then slower, until the name lands. The skill reads your name, logo, brand colour, fonts, headline and screenshots from the site.
 
@@ -72,7 +83,17 @@ MIT for the code. The Meadows and gofunc names, logos and artwork in `examples` 
 
 ## Sponsors
 
-- [gofunc](https://gofunc.xyz): see your goroutines. A Go execution trace viewer in the browser.
-- [Meadows](https://trymeadows.site): custom folder icons and folder pets for Mac.
+<p>
+  <a href="https://gofunc.xyz"><img src="examples/sponsor-gofunc.svg" alt="gofunc.xyz" height="56"></a>
+  &nbsp;&nbsp;&nbsp;
+  <a href="https://trymeadows.site"><img src="examples/sponsor-meadows.png" alt="Meadows" height="56"></a>
+</p>
 
-Sponsors lead the wall on [viralhooklaunch.lol](https://viralhooklaunch.lol) and are listed here. To take a slot, press Sponsor on the site or DM [@AtharvaXDevs](https://x.com/AtharvaXDevs).
+[gofunc.xyz](https://gofunc.xyz) and [Meadows](https://trymeadows.site) are Legend sponsors. Sponsors lead the wall on [viralhooklaunch.lol](https://viralhooklaunch.lol) and are listed here. [Take a slot](https://viralhooklaunch.lol/sponsor).
+
+---
+
+<p align="center">
+  Made one? Post it on X, then <a href="https://viralhooklaunch.lol/submit">submit it to the wall</a>.<br>
+  Made by <a href="https://x.com/AtharvaXDevs">@AtharvaXDevs</a> · MIT
+</p>
