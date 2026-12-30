@@ -11,6 +11,7 @@
 <p align="center">
   <a href="https://viralhooklaunch.lol"><b>See films made with it</b></a> ·
   <a href="https://viralhooklaunch.lol/submit">Submit yours</a> ·
+  <a href="https://viralhooklaunch.lol/pro?utm_source=github&utm_medium=readme&utm_campaign=top">Pro</a> ·
   <a href="https://viralhooklaunch.lol/sponsor">Sponsor</a> ·
   <a href="https://x.com/AtharvaXDevs">@AtharvaXDevs</a>
 </p>
@@ -41,6 +42,10 @@ Or copy `skills/viral-hook-launch` into your agent's skills folder, for example 
 > make a viral hook launch video for https://your-site.com
 
 The agent reads the brand, writes the words from your own copy, renders the film and checks every scene. You get `out/hook.mp4`: 1920x1080, 60 fps, 7 seconds.
+
+## Need more than 7 seconds?
+
+This skill is free and stays free. [Pro](https://viralhooklaunch.lol/pro?utm_source=github&utm_medium=readme&utm_campaign=section) is five more skills for the rest of a launch: a 30 to 45 second film with sound, teasers, vertical reels, blog covers and a logo kit. One payment, nothing renews.
 
 ## Without an agent
 
